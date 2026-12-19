@@ -1,10 +1,10 @@
 # TypeScript 実装
 
-**現在の状態（2026年12月）**：`src/patterns/` に設計の型が6つ、`src/lib/` に共通部品が15個
+**現在の状態（2026年12月）**：`src/patterns/` に設計の型が6つ、`src/lib/` に共通部品が16個
 （二分探索と決定的な擬似乱数と状態の要約と固定刻みの時間と、`grid.ts` の格子と幅優先の最短経路と、
 `cascade.ts` の連鎖の一括処理と最も早い時刻と、`strict-read.ts` と `decimal-text.ts` の外から来た値の読み取りと、
 `sampling.ts` の毎回読む値の判定と、`ring.ts` の輪の上の位置と、`percentile.ts` のパーセンタイルと、
-`line-break.ts` の禁則つきの行詰めと、`geo.ts` の大円距離と、`mbr.ts` の最小ベイズリスクによる選択と、`paired.ts` の符号検定）あります。ほかに、部品が整数で受ける引数を
+`line-break.ts` の禁則つきの行詰めと、`geo.ts` の大円距離と、`mbr.ts` の最小ベイズリスクによる選択と、`paired.ts` の符号検定と符号付き順位検定）あります。ほかに、部品が整数で受ける引数を
 実行時に確認する `safe-integer.ts` があります（Python 版は `int` の型で受けるので、置いていません）。
 固定刻みの時間の待つ部品（締め切りまで眠る関数とフレームの輪）は、Python 版だけに置いています。
 `src/problems/` はまだありません。
@@ -58,6 +58,11 @@ typescript/
       mbr.test.ts              src/lib/mbr.ts の最小ベイズリスクによる選択（mbrSelect）のテスト
       paired.test.ts           src/lib/paired.ts の符号検定（signTest）のテスト。固定値の表は Python の
                                テストも読む。書き換えたら Python のテストも走らせる
+      paired-signed-rank.test.ts  src/lib/paired.ts の符号付き順位検定（signedRankTest）の順位と通り数の数え方の
+                                  テスト。paired.test.ts から分けた。固定値の表は Python のテストも読む。
+                                  書き換えたら Python のテストも走らせる
+      paired-signed-rank-inputs.test.ts  src/lib/paired.ts の符号付き順位検定が受ける差の値と止める値のテスト。
+                                         paired-signed-rank.test.ts から分けた
       safe-integer.test.ts     src/lib/safe-integer.ts の安全な整数の確認（checkInteger・checkAtLeast）のテスト
     patterns/
       command-arrival.test.ts  src/patterns/command.ts の届いた範囲を持つ記録（ArrivalLog）のテスト。
