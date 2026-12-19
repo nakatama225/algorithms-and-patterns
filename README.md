@@ -2047,3 +2047,8 @@ cd python
 uv sync --frozen
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 ```
+
+## ライセンス
+
+このリポジトリのコードと文書は、Apache License 2.0 で公開しています。
+全文は [LICENSE](LICENSE) にあります。

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "アルゴリズムと設計パターンの TypeScript 実装",
+  "license": "Apache-2.0",
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
