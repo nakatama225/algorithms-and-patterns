@@ -1,13 +1,14 @@
 /**
  * 対応のある検定（paired test） — 同じ対象を2つの条件で測った値の差を検定する。
  *
- * いまは符号検定（sign test）を置く。差が無いという帰無仮説（null hypothesis）のもとでは、どの対でも1つ目と
- * 2つ目のどちらが大きいかは確率 1/2 で決まる、とみなし、起こりうる符号の並べ方を全部数えて、観測と同じか
- * それより偏った並べ方の割合を p 値として返す。正規分布で近似しないので、対が少なくても近似の誤差を含まない。
+ * 符号検定（sign test）と符号付き順位検定（Wilcoxon signed-rank test）を置く。差が無いという帰無仮説
+ * （null hypothesis）のもとでは、どの対でも差の正と負は確率 1/2 で決まる、とみなし、起こりうる符号の並べ方を
+ * 全部数えて、観測と同じかそれより偏った並べ方の割合を p 値として返す。正規分布で近似しないので、対が少なくても
+ * 近似の誤差を含まない。
  *
- * 通り数は最大で 2 の n 乗（n は対の数）になり、number のまま数えると 54 組から p 値の最後の桁が違う。そこで
- * BigInt で数え、p 値は「通り数 ÷ 2 の n 乗」の割り算1回だけで小数にする。`Number(通り数)` は 53 ビットに丸め
- * （同じ近さなら偶数の側）、割る数は 2 の累乗なので、Python 版（`python/src/algorithms_and_patterns/lib/paired.py`）の
+ * 通り数は最大で 2 の n 乗（n は検定に使う対の数）になり、number のまま数えると 54 組から p 値の最後の桁が違う。
+ * そこで BigInt で数え、p 値は「通り数 ÷ 2 の n 乗」の割り算1回だけで小数にする。`Number(通り数)` は 53 ビットに
+ * 丸め（同じ近さなら偶数の側）、割る数は 2 の累乗なので、Python 版（`python/src/algorithms_and_patterns/lib/paired.py`）の
  * int どうしの割り算と最後の桁まで同じ値になる。そのことは、両方の言語のテストに置いた固定値の表で確認して
  * いる。2 の n 乗は `2 ** n` でなく BigInt のシフトで作り、`round` と小数の累乗を使わない（README「決定性を
  * 崩す書き方の検査」）。
@@ -67,6 +68,102 @@ export function signTest(positives: number, negatives: number, alternative: Alte
     coefficient = (coefficient * (size - k)) / (k + 1n);
   }
   return pValue(upper, lower, n, alternative);
+}
+
+/** 符号付き順位検定の結果。報告には p 値のほかに、検定に使った対の数と統計量も要る。 */
+export interface SignedRankResult {
+  /** 0 でない差の数（検定に使った対の数） */
+  readonly nonzero: number;
+  /** 正の差の順位の和。同じ値に平均順位（midrank）を付けるので、.5 で終わりうる */
+  readonly rankSum: number;
+  readonly p: number;
+}
+
+/**
+ * 符号付き順位検定（Wilcoxon signed-rank test）の厳密な p 値を返す。
+ *
+ * 0 の差を除き、残った差を絶対値の小さい順に並べて 1 から順位を付け、同じ絶対値には平均順位を付ける。正の差の
+ * 順位の和を統計量にし、符号の付け方 2 の n 乗通りの全部で数えた和の分布と比べる。同じ値があるときは、その順位の
+ * ままの分布（条件付きの分布）で数える。順位を2倍した整数で数えるので、平均順位が .5 で終わっても厳密。
+ *
+ * 差の値は、並べる順・`===`・絶対値・符号にしか使わない。同じ順位かは `===` で決め、許容差は持たない（許容差で
+ * 比べると、a と b、b と c が等しくても a と c がそうとは限らず、同じ順位のまとまりが並べ方で変わる）。刻みのある
+ * 値は、呼ぶ側が刻みの整数にしてから差を取る。
+ *
+ * @param differences 対ごとの差（1つ目 − 2つ目）。差は呼ぶ側が取る。0（-0 も）はどちらの向きも示さないので
+ *   除く。無限大は受ける。`differences` は書き換えない
+ * @param alternative 対立仮説の向き。既定を持たず、必ず渡す。`'greater'` は観測以上、`'less'` は観測以下の和の
+ *   割合、`'two-sided'` は小さいほうの裾を2倍して 1 で抑えた値（分布は全部の順位の合計の半分を中心に左右対称）
+ * @returns 0 でない差の数・正の差の順位の和・p 値。全部の差が 0 なら `{ nonzero: 0, rankSum: 0, p: 1 }`
+ * @throws RangeError 向きが3つのどれでもないとき、配列が空のとき（集計の誤りで対が1つも残らなかったことを、全部の
+ *   差が 0 だったことと区別する）、NaN か空き（`[1, , 2]`）を含むとき（並べた順が決まらない）、0 でない差の数が
+ *   `MAX_PAIRS` を超えるとき。どれも順位を付ける前に止める
+ */
+export function signedRankTest(differences: readonly number[], alternative: Alternative): SignedRankResult {
+  checkAlternative(alternative);
+  if (differences.length === 0) {
+    throw new RangeError('差の列が空');
+  }
+  for (let index = 0; index < differences.length; index += 1) {
+    // 空きのある配列（[1, , 2]）の空きも、NaN と同じく止める。
+    if (Number.isNaN(differences[index] ?? NaN)) {
+      throw new RangeError(`差が NaN: ${index} 番目`);
+    }
+  }
+  // !== 0 で見るので -0 も除く。符号のビット（Object.is）で見ると、-0 を負の差として数える。
+  const nonzero = differences.filter((d) => d !== 0);
+  const n = nonzero.length;
+  checkPairCount(n, '0 でない差の数');
+  const ranks = doubledMidranks(nonzero.map((d) => Math.abs(d)));
+  let observed = 0;
+  for (const [i, rank] of ranks.entries()) {
+    if ((nonzero[i] as number) > 0) observed += rank;
+  }
+  // counts[s]：正の差の、2倍した順位の和が s になる符号の付け方の数。和の最大は n(n + 1) で、添字は number の
+  // ままでよい（1023 組で約 105 万）。順位を1つずつ足し、届く和の最大から下りて、同じ順位を2度使わない。
+  const counts = new Array<bigint>(n * (n + 1) + 1).fill(0n);
+  counts[0] = 1n;
+  let reach = 0;
+  for (const rank of ranks) {
+    reach += rank;
+    for (let total = reach; total >= rank; total -= 1) {
+      counts[total] = (counts[total] as bigint) + (counts[total - rank] as bigint);
+    }
+  }
+  let upper = 0n;
+  let lower = 0n;
+  for (const [total, count] of counts.entries()) {
+    if (total >= observed) upper += count;
+    if (total <= observed) lower += count;
+  }
+  return { nonzero: n, rankSum: observed / 2, p: pValue(upper, lower, n, alternative) };
+}
+
+/**
+ * 値ごとの平均順位を、2倍した整数で返す。
+ *
+ * 小さい順に並べ、0 から数えた位置 i から j までが同じ値なら、どれにも (i + 1 + j + 1) / 2 の2倍 = i + j + 2 を
+ * 付ける。小数の順位を求めてから丸めると、丸め方の違いで値が変わりうるので、整数のまま求める。添字の配列を、差
+ * （`a - b`）でなく大小で比べて並べる。無限大どうしの差は NaN になり、`sort` がそれを「等しい」とみなす扱いに
+ * 頼らないため。使う所が符号付き順位検定だけなので、非公開にしてここに置く。
+ */
+function doubledMidranks(values: readonly number[]): number[] {
+  const order = [...values.keys()].sort((a, b) => {
+    const [left, right] = [values[a] as number, values[b] as number];
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+  const ranks = new Array<number>(values.length).fill(0);
+  let start = 0;
+  while (start < order.length) {
+    const value = values[order[start] as number];
+    let end = start;
+    while (end + 1 < order.length && values[order[end + 1] as number] === value) end += 1;
+    for (let position = start; position <= end; position += 1) {
+      ranks[order[position] as number] = start + end + 2;
+    }
+    start = end + 1;
+  }
+  return ranks;
 }
 
 /** 向きが3つのどれかであることを確認する。知らない向きを、どれかの向きとして黙って計算しない。 */

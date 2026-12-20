@@ -33,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from .test_paired import SIGN_TEST
+from .test_paired_signed_rank import SIGNED_RANK, SIGNED_RANK_ALL_TIED
 from .test_ring import SIGNED_DELTAS, WRAPPED
 from .test_rng import FIRST_VALUES, SHUFFLED
 from .test_rng_derive_seed import DERIVED_SEEDS
@@ -44,6 +45,7 @@ DERIVE_SEED_TEST = TS_TESTS / "lib" / "rng-derive-seed.test.ts"
 STATE_HASH_TEST = TS_TESTS / "lib" / "state-hash.test.ts"
 RING_TEST = TS_TESTS / "lib" / "ring.test.ts"
 PAIRED_TEST = TS_TESTS / "lib" / "paired.test.ts"
+PAIRED_SIGNED_RANK_TEST = TS_TESTS / "lib" / "paired-signed-rank.test.ts"
 
 MARK = "// 言語をまたぐ固定値："
 # 囲みの始まりの注釈。名前を取り出す。
@@ -85,6 +87,13 @@ TABLES: dict[str, tuple[Path, list[Row]]] = {
     "WRAPPED": (RING_TEST, list(WRAPPED)),
     "SIGNED_DELTAS": (RING_TEST, list(SIGNED_DELTAS)),
     "SIGN_TEST": (PAIRED_TEST, list(SIGN_TEST)),
+    # 符号付き順位検定の差の列は、長さが行ごとに違うので、TypeScript の表では
+    # 行の最後に置く。
+    "SIGNED_RANK": (
+        PAIRED_SIGNED_RANK_TEST,
+        [(n, rank_sum, *p, *diffs) for diffs, n, rank_sum, *p in SIGNED_RANK],
+    ),
+    "SIGNED_RANK_ALL_TIED": (PAIRED_SIGNED_RANK_TEST, list(SIGNED_RANK_ALL_TIED)),
 }
 
 
