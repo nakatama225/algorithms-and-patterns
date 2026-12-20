@@ -3,6 +3,8 @@ name = "algorithms-and-patterns"
 version = "0.1.0"
 description = "アルゴリズムと設計パターンの Python 実装"
 requires-python = ">=3.11"
+# 全文はリポジトリの最上位の LICENSE にある。
+license = "Apache-2.0"
 # 標準ライブラリだけで書いている。実行に要る依存は無い。
 dependencies = []
 
