@@ -32,6 +32,7 @@ from pathlib import Path
 
 import pytest
 
+from .test_paired import SIGN_TEST
 from .test_ring import SIGNED_DELTAS, WRAPPED
 from .test_rng import FIRST_VALUES, SHUFFLED
 from .test_rng_derive_seed import DERIVED_SEEDS
@@ -42,6 +43,7 @@ RNG_TEST = TS_TESTS / "lib" / "rng.test.ts"
 DERIVE_SEED_TEST = TS_TESTS / "lib" / "rng-derive-seed.test.ts"
 STATE_HASH_TEST = TS_TESTS / "lib" / "state-hash.test.ts"
 RING_TEST = TS_TESTS / "lib" / "ring.test.ts"
+PAIRED_TEST = TS_TESTS / "lib" / "paired.test.ts"
 
 MARK = "// 言語をまたぐ固定値："
 # 囲みの始まりの注釈。名前を取り出す。
@@ -82,6 +84,7 @@ TABLES: dict[str, tuple[Path, list[Row]]] = {
     ),
     "WRAPPED": (RING_TEST, list(WRAPPED)),
     "SIGNED_DELTAS": (RING_TEST, list(SIGNED_DELTAS)),
+    "SIGN_TEST": (PAIRED_TEST, list(SIGN_TEST)),
 }
 
 

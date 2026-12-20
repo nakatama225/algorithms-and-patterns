@@ -117,6 +117,7 @@ def test_libの下のどのファイルにも_禁じた書き方が無い() -> N
     assert f"{TOP}/lib/line_break.py" in results
     assert f"{TOP}/lib/geo.py" in results
     assert f"{TOP}/lib/mbr.py" in results
+    assert f"{TOP}/lib/paired.py" in results
     assert {path: found for path, found in results.items() if found} == {}
 
 
